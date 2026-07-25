@@ -15,15 +15,10 @@ let openCase = null, closeCase = null;
 
 $('#caselist').innerHTML = CASES.map((c, i) => `
   <li><button type="button" data-i="${i}">
-    <span class="thumb">
-      <img src="https://drive.google.com/thumbnail?id=${c.drive}&sz=w640" alt="" loading="lazy" onerror="this.remove()">
-      <span class="play mono">▶ WATCH</span>
-    </span>
-    <span class="meta">
-      <span class="n">CASE FILE ${c.n}</span>
-      <span class="t">${c.title}</span>
-      <span class="c">${c.category}</span>
-    </span>
+    <span class="n">CASE FILE ${c.n}</span>
+    <span class="t">${c.title}</span>
+    <span class="c">${c.category}</span>
+    <span class="go mono">▶ WATCH</span>
   </button></li>`).join('');
 $('#caselist').addEventListener('click', e => {
   const b = e.target.closest('button');
@@ -72,6 +67,17 @@ $('#m-close').addEventListener('click', () => closeCase());
 modal.querySelector('.modal-bg').addEventListener('click', () => closeCase());
 addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeCase(); });
 
+/* ---------------- contact address ----------------
+   mailto: silently does nothing in a browser with no mail client registered, so the click
+   copies the address as well. Needs a secure context (https / localhost) for the clipboard. */
+const mail = $('.mailto');
+mail.addEventListener('click', () => {
+  navigator.clipboard?.writeText(mail.textContent.trim()).then(() => {
+    mail.dataset.copied = '1';
+    setTimeout(() => delete mail.dataset.copied, 2000);
+  }, () => {});
+});
+
 /* ---------------- reveal panels ----------------
    Opacity is tied to each section's own scroll ratio (r), so copy is gone
    before its sticky pin releases and slides under the top bar. */
@@ -89,7 +95,6 @@ function fadePanels() {
 
 /* ---------------- 3D or fallback ---------------- */
 const canRender = (() => {
-  if (innerWidth < 820) return false;
   try {
     const c = document.createElement('canvas');
     return !!(c.getContext('webgl2') || c.getContext('webgl'));
@@ -99,13 +104,12 @@ const canRender = (() => {
 if (!canRender) {
   document.body.classList.add('fallback');
   openCase = showModal; closeCase = hideModal;
-  import('./textures.js').then(({ worldMap, timelinePanel, dataScreen }) => {
+  import('./textures.js').then(({ worldMap, timelinePanel }) => {
     const put = (sel, cv, label) => {
       cv.className = 'fb-art'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', label);
       document.querySelector(sel)?.append(cv);
     };
     put('[data-scene="hero"] .panel', worldMap({ w: 900, h: 450, marks: ['US', 'CN', 'RU', 'IN', 'BR', 'ZA'], arcs: [['US', 'CN'], ['CN', 'RU'], ['BR', 'ZA'], ['IN', 'CN']], label: 'GLOBAL SITUATION BOARD' }), 'World situation board');
-    put('[data-scene="environment"] .panel', dataScreen('sat', { w: 900, h: 420 }), 'Satellite imagery display');
     put('[data-scene="about"] .panel', timelinePanel({ w: 900, h: 450, label: 'WORKSTATION · MASTER TIMELINE', tracks: 7 }), 'Editing timeline');
   });
   hideLoader();
@@ -134,7 +138,10 @@ async function start() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x04060a);
   scene.fog = new THREE.FogExp2(0x04060a, 0.026);
-  const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.1, 120);
+  // The corridor is framed for landscape; portrait needs a wider lens or you see a slice of wall.
+  // ponytail: single portrait/landscape value, not a true constant-horizontal-FOV solve — tune 66 by eye on a phone.
+  const fovFor = () => (innerWidth < innerHeight ? 66 : 48);
+  const camera = new THREE.PerspectiveCamera(fovFor(), innerWidth / innerHeight, 0.1, 120);
 
   const archive = buildArchive(scene, CASES, { quality });
   setLoad(76, 'CALIBRATING CAMERA PATH…');
@@ -180,8 +187,15 @@ async function start() {
   const ray = new THREE.Raycaster();
   const ptr = new THREE.Vector2(-2, -2);
   let hovered = null;
-  addEventListener('pointermove', e => { ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); });
-  renderer.domElement.addEventListener('click', () => { if (hovered) openCase(hovered.userData.index); });
+  const setPtr = e => ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  addEventListener('pointermove', setPtr);
+  // raycast on the click itself — touch never produces the hover state a mouse does
+  renderer.domElement.addEventListener('click', e => {
+    setPtr(e);
+    ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(archive.caseMeshes, false)[0];
+    if (hit) openCase(hit.object.userData.index);
+  });
 
   /* --- cinematic focus transition --- */
   // wall-clock driven so the transition takes ~900ms even on a slow frame rate
@@ -263,12 +277,13 @@ async function start() {
     if (first) { first = false; setLoad(100); hideLoader(); }
   });
 
+  // fires on every mobile URL-bar show/hide too, so it must stay cheap and never reload
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
+    camera.fov = fovFor();
     camera.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
     composer?.setSize(innerWidth, innerHeight);
-    if (innerWidth < 820) location.reload();   // hand off to the mobile fallback
   });
   addEventListener('pagehide', () => { archive.dispose(); renderer.dispose(); });
 }

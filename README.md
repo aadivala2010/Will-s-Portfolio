@@ -39,7 +39,9 @@ Static hosting (Netlify / Vercel / GitHub Pages / any web server) — upload the
 
 ## Behaviour notes
 
-- Viewports under 820px, or no WebGL, get the 2D fallback: same content, canvas illustrations,
-  no 3D. Wide-screen resize past that threshold reloads to switch modes.
+- Phones run the same 3D scene. Only a missing WebGL context drops to the 2D fallback (same
+  content, canvas illustrations, no 3D).
+- Portrait viewports widen the camera to 66° FOV — the corridor is framed for landscape.
+  Tune that value in `main.js` (`fovFor`) if the framing reads wrong on a phone.
 - `prefers-reduced-motion` disables bloom, camera float and scroll damping.
 - Quality drops (no shadows/AA, fewer dust particles, DPR 1) on ≤4-core machines or <1100px.
