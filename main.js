@@ -1,4 +1,8 @@
-import { CASES, driveEmbed } from './data.js';
+import { loadCases, driveView } from './data.js';
+
+// Top-level await: nothing can render until we know how many projects there are. loadCases
+// always resolves (it falls back to the built-in list), so this cannot strand the loader.
+const CASES = await loadCases();
 
 const $ = s => document.querySelector(s);
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -31,11 +35,15 @@ function fillModal(i) {
   $('#m-title').textContent = c.title;
   $('#m-cat').textContent = c.category;
   $('#m-desc').textContent = c.desc;
-  const list = (id, arr) => $(id).innerHTML = arr.map(v => `<li>${v}</li>`).join('');
+  // sheet rows often fill only some of these — an empty heading with no list looks broken
+  const list = (id, arr) => {
+    $(id).innerHTML = (arr || []).map(v => `<li>${v}</li>`).join('');
+    $(id).parentElement.hidden = !(arr || []).length;
+  };
   list('#m-breakdown', c.breakdown);
   list('#m-visuals', c.visuals);
   list('#m-tech', c.tech);
-  $('#m-frame').src = driveEmbed(c.drive);
+  $('#m-frame').href = driveView(c.drive);
   const res = $('#m-research');
   res.innerHTML = '';
   import('./textures.js').then(({ worldMap, timelinePanel }) => {
@@ -53,19 +61,108 @@ function fillModal(i) {
 
 function showModal(i) {
   fillModal(i);
+  // replaceState, not a hash assignment: no history spam, and it cannot re-fire hashchange
+  history.replaceState(null, '', `#case-${CASES[i].n}`);
   modal.hidden = false;
   requestAnimationFrame(() => modal.classList.add('in'));
   document.body.classList.add('locked');
   $('#m-close').focus();
 }
 function hideModal() {
+  if (hashCase() >= 0) history.replaceState(null, '', location.pathname + location.search);
   modal.classList.remove('in');
   document.body.classList.remove('locked');
-  setTimeout(() => { modal.hidden = true; $('#m-frame').src = ''; $('#m-research').innerHTML = ''; }, 500);
+  setTimeout(() => { modal.hidden = true; $('#m-frame').href = ''; $('#m-research').innerHTML = ''; }, 500);
 }
 $('#m-close').addEventListener('click', () => closeCase());
 modal.querySelector('.modal-bg').addEventListener('click', () => closeCase());
 addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeCase(); });
+
+/* ---------------- room tone ----------------
+   Synthesised, not a file: filtered noise plus two low sines, so there is no audio asset to
+   ship and nothing to buffer. Off until asked — audio that starts on its own is hostile, and
+   browsers block it anyway. The click is the gesture that lets the context start. */
+function initSound() {
+  const btn = $('#sound');
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) { btn.remove(); return; }        // no Web Audio: offer nothing rather than a dead button
+  let ctx = null, master = null, on = false;
+
+  const build = () => {
+    ctx = new AC();
+    master = ctx.createGain();
+    master.gain.value = 0;
+    master.connect(ctx.destination);
+
+    // pink-ish noise: white through a one-pole, then rolled off hard — reads as a big quiet room
+    const secs = 3, buf = ctx.createBuffer(1, ctx.sampleRate * secs, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) {
+      last = (last + (Math.random() * 2 - 1) * .06) * .98;
+      d[i] = last;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf; noise.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 340; lp.Q.value = .6;
+    const noiseGain = ctx.createGain(); noiseGain.gain.value = .9;
+    noise.connect(lp).connect(noiseGain).connect(master);
+    noise.start();
+
+    // two detuned lows for the hum of a room full of machines
+    for (const [hz, level] of [[55, .05], [82.5, .025]]) {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = hz; g.gain.value = level;
+      // slow wobble so it never sounds like a held test tone
+      const lfo = ctx.createOscillator(), lfoGain = ctx.createGain();
+      lfo.type = 'sine'; lfo.frequency.value = .05 + Math.random() * .05;
+      lfoGain.gain.value = level * .5;
+      lfo.connect(lfoGain).connect(g.gain);
+      osc.connect(g).connect(master);
+      osc.start(); lfo.start();
+    }
+  };
+
+  const fade = to => {
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+    master.gain.linearRampToValueAtTime(to, ctx.currentTime + (to ? 2 : .6));
+  };
+
+  const set = next => {
+    on = next;
+    if (on && !ctx) build();
+    ctx.resume();
+    fade(on ? .5 : 0);
+    btn.querySelector('i').textContent = on ? '●' : '○';
+    btn.setAttribute('aria-pressed', String(on));
+    try { localStorage.setItem('roomtone', on ? '1' : '0'); } catch {}
+  };
+
+  btn.addEventListener('click', () => set(!on));
+  // a returning visitor who had it on gets it back, but still only after they touch the page
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
+    try { if (localStorage.getItem('roomtone') === '1') set(true); } catch {}
+  };
+  addEventListener('pointerdown', restore, { once: true });
+  addEventListener('keydown', restore, { once: true });
+  // no point running a room tone into a tab nobody is looking at
+  addEventListener('visibilitychange', () => { if (ctx && on) document.hidden ? fade(0) : fade(.5); });
+}
+initSound();
+
+/* ---------------- deep links ----------------
+   #case-002 opens that project directly, so a single film can be sent to a client. */
+const hashCase = () => CASES.findIndex(c => location.hash === `#case-${c.n}`);
+function applyHash() {
+  const i = hashCase();
+  if (i >= 0) openCase(i); else if (!modal.hidden) closeCase();
+}
+addEventListener('hashchange', applyHash);
 
 /* ---------------- contact address ----------------
    mailto: silently does nothing in a browser with no mail client registered, so the click
@@ -104,6 +201,7 @@ const canRender = (() => {
 if (!canRender) {
   document.body.classList.add('fallback');
   openCase = showModal; closeCase = hideModal;
+  applyHash();
   import('./textures.js').then(({ worldMap, timelinePanel }) => {
     const put = (sel, cv, label) => {
       cv.className = 'fb-art'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', label);
@@ -205,7 +303,7 @@ async function start() {
 
   openCase = i => {
     if (focus.active && focus.dir === 1) return;
-    const v = CASE_VIEW(i);
+    const v = CASE_VIEW(i, CASES.length);
     focus.from = { pos: camera.position.clone(), look: look.clone() };
     focus.toPos.set(...v.pos); focus.toLook.set(...v.look);
     focus.active = true; focus.t = 0; focus.start = performance.now(); focus.dir = 1; focus.index = i;
@@ -274,7 +372,7 @@ async function start() {
     archive.update(clock.t, dt);
     composer ? composer.render() : renderer.render(scene, camera);
 
-    if (first) { first = false; setLoad(100); hideLoader(); }
+    if (first) { first = false; setLoad(100); hideLoader(); applyHash(); }
   });
 
   // fires on every mobile URL-bar show/hide too, so it must stay cheap and never reload

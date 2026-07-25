@@ -291,7 +291,36 @@ export function dataScreen(kind = 'bars', { w = 512, h = 320, accent = CYAN } = 
 }
 
 /** Case-file folder cover. */
-export function caseLabel(item, { w = 512, h = 700 } = {}) {
+/**
+ * Is this frame worth showing? Documentaries open on black, so an auto-grabbed thumbnail is
+ * very often a black rectangle — which reads as a broken image, and nobody editing a
+ * spreadsheet would notice. Cheap mean-luma test, no client action required.
+ * ponytail: mean luminance only — a frame that is dim but composed still fails. Threshold by eye.
+ */
+export function stillOk(img) {
+  const s = makeCanvas(32, 18, '#000');
+  s.x.drawImage(img, 0, 0, 32, 18);
+  const d = s.x.getImageData(0, 0, 32, 18).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2];
+  return sum / (d.length / 4) > 18;
+}
+
+/** Loads a still for a case file, resolving to null on anything unusable. Never rejects. */
+export function loadStill(url) {
+  return new Promise(resolve => {
+    if (!url) return resolve(null);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';       // WebGL refuses textures from non-CORS images
+    img.onload = () => {
+      try { resolve(stillOk(img) ? img : null); } catch { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+export function caseLabel(item, still = null, { w = 512, h = 700 } = {}) {
   const { c, x } = makeCanvas(w, h, '#b9a985');
   // manila fibre
   for (let i = 0; i < 1800; i++) {
@@ -319,13 +348,25 @@ export function caseLabel(item, { w = 512, h = 700 } = {}) {
   }
   x.fillText(line, w * .09, y);
 
-  // mini map inset
-  const mini = worldMap({ w: 420, h: 210, marks: item.marks, arcs: item.arcs, step: 8 });
-  x.globalAlpha = .92;
-  x.drawImage(mini, w * .09, h * .45, w * .82, h * .82 * .5);
-  x.globalAlpha = 1;
+  // inset: a still from the film when we have a usable one, else the mini map
+  const ix = w * .09, iy = h * .45, iw = w * .82, ih = h * .41;
+  if (still) {
+    // cover-fit the frame into the inset, then knock it back so it reads as a print on card
+    const s = Math.max(iw / still.width, ih / still.height);
+    const dw = still.width * s, dh = still.height * s;
+    x.save();
+    x.beginPath(); x.rect(ix, iy, iw, ih); x.clip();
+    x.drawImage(still, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh);
+    x.fillStyle = 'rgba(58,44,26,.16)'; x.fillRect(ix, iy, iw, ih);
+    x.restore();
+  } else {
+    const mini = worldMap({ w: 420, h: 210, marks: item.marks, arcs: item.arcs, step: 8 });
+    x.globalAlpha = .92;
+    x.drawImage(mini, ix, iy, iw, h * .82 * .5);
+    x.globalAlpha = 1;
+  }
   x.strokeStyle = 'rgba(27,22,16,.5)'; x.lineWidth = 1;
-  x.strokeRect(w * .09, h * .45, w * .82, h * .41);
+  x.strokeRect(ix, iy, iw, ih);
 
   // barcode
   let bx = w * .09;

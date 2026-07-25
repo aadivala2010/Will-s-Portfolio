@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {
   texture, worldMap, timelinePanel, newspaper, docPage, dataScreen,
-  caseLabel, plate, dustSprite, scanlines, CYAN, AMBER
+  caseLabel, loadStill, plate, dustSprite, scanlines, CYAN, AMBER
 } from './textures.js';
 
 const box = new THREE.BoxGeometry(1, 1, 1);
@@ -33,6 +33,16 @@ const screen = (canvas, w, h, pos, rot) => {
   if (rot) m.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0);
   return m;
 };
+
+/* Case-file table layout. The table top is 4.4 wide, so covers spread from its centre and
+   shrink once they would touch (a cover is .86 wide, hence the .95 spacing floor). Both the
+   geometry and the camera's focus pose read from here — they must not drift apart. */
+export const TABLE_MAX = 6;
+export const caseLayout = n => {
+  const gap = n <= 3 ? 1.4 : 3.9 / n;
+  return { gap, scale: Math.min(1, gap / .95) };
+};
+export const caseX = (i, n) => (i - (n - 1) / 2) * caseLayout(n).gap;
 
 export function buildArchive(scene, cases, { quality = 'high' } = {}) {
   const root = new THREE.Group();
@@ -117,24 +127,39 @@ export function buildArchive(scene, cases, { quality = 'high' } = {}) {
   add(table, plane, new THREE.MeshBasicMaterial({ map: texture(plate('CASE FILES', 'SELECT TO OPEN')), transparent: true, toneMapped: false }),
     [0, .97, .72], [1.5, .375, 1], [-Math.PI / 2, 0, 0]);
 
-  cases.forEach((item, i) => {
+  // ponytail: the table shows at most TABLE_MAX covers; the scroll list carries every project.
+  // Beyond that they overlap into mush — pages of shelf props would be the real fix.
+  const shown = cases.slice(0, TABLE_MAX);
+  const { scale } = caseLayout(shown.length);
+  shown.forEach((item, i) => {
     const g = new THREE.Group();
-    g.position.set(-1.4 + i * 1.4, .965, 0);
-    g.rotation.set(-.42, (i - 1) * .12, 0);
+    g.position.set(caseX(i, shown.length), .965, 0);
+    g.rotation.set(-.42, (i - (shown.length - 1) / 2) * .12, 0);
     const cover = new THREE.Mesh(box, new THREE.MeshStandardMaterial({
       map: texture(caseLabel(item)), roughness: .82, metalness: .02, emissive: 0x0a1218, emissiveIntensity: 0
     }));
-    cover.scale.set(.86, 1.16, .045);
-    cover.position.y = .58;
+    cover.scale.set(.86 * scale, 1.16 * scale, .045);
+    cover.position.y = .58 * scale + .29 * (1 - scale);
     cover.castShadow = true;
     g.add(cover);
     // paper edge
-    add(g, box, new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: .95 }), [0, .58, -.032], [.8, 1.1, .02]);
+    add(g, box, new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: .95 }),
+      [0, cover.position.y, -.032], [.8 * scale, 1.1 * scale, .02]);
     g.userData = { index: i, cover, baseY: g.position.y };
     table.add(g);
     caseMeshes.push(cover);
     cover.userData.group = g;
     cover.userData.index = i;
+
+    // The cover renders immediately with the map inset; a usable frame from the film swaps in
+    // when it arrives. Off the critical path, and a dead or black image just never resolves one.
+    loadStill(item.still).then(still => {
+      if (!still) return;
+      const map = texture(caseLabel(item, still));
+      cover.material.map.dispose();
+      cover.material.map = map;
+      cover.material.needsUpdate = true;
+    });
   });
 
   /* ---------- zone 3: map wall + screens ---------- */
@@ -350,8 +375,12 @@ export const KEYS = [
   [1.000, [0, 1.45, -44.6], [0, 1.15, -47.2]]
 ];
 
-/** Camera pose when a case file is opened. */
-export const CASE_VIEW = i => ({
-  pos: [2.1 + (i - 1) * 1.4 * .5, 1.5, -11.1],
-  look: [2.1 + (i - 1) * 1.4, 1.45, -13]
-});
+/** Camera pose when a case file is opened. Projects past the table just get its centre view. */
+export const CASE_VIEW = (i, n = 3) => {
+  const shown = Math.min(n, TABLE_MAX);
+  const x = caseX(Math.min(i, shown - 1), shown);
+  return {
+    pos: [2.1 + x * .5, 1.5, -11.1],
+    look: [2.1 + x, 1.45, -13]
+  };
+};
