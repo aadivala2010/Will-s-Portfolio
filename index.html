@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Will — Visual Stories of a Changing World</title>
+<meta name="description" content="Geopolitical documentary editing, visual storytelling and global analysis. An interactive archive of documentary case files." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2305070a'/><text x='16' y='23' font-family='monospace' font-size='19' font-weight='600' fill='%234fd6ff' text-anchor='middle'>W</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css?v=2" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="loader" aria-hidden="true">
+  <div class="loader-inner">
+    <div class="kicker">DOCUMENTARY INTELLIGENCE ARCHIVE</div>
+    <div class="bar"><i></i></div>
+    <div class="loader-status">ESTABLISHING ARCHIVE LINK…</div>
+  </div>
+</div>
+
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="vignette" aria-hidden="true"></div>
+<div id="grain" aria-hidden="true"></div>
+
+<header id="topbar">
+  <span class="mark">W<i>.</i></span>
+  <span class="mono dim">ARCHIVE / GEOPOLITICAL DOCUMENTARY</span>
+  <a class="mono link" href="#work">WORK</a>
+  <a class="mono link" href="#contact">CONTACT</a>
+</header>
+
+<main id="scroll">
+
+  <section class="scene" data-scene="hero">
+    <div class="pin center">
+      <div class="panel wide fade">
+        <p class="kicker">CLASSIFIED ARCHIVE — ACCESS GRANTED</p>
+        <h1>Visual Stories of a<br><em>Changing World</em></h1>
+        <p class="sub">Geopolitical Documentary Editing • Visual Storytelling • Global Analysis</p>
+        <p class="scrollhint mono">SCROLL TO ENTER THE ARCHIVE ↓</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="intro">
+    <div class="pin left">
+      <div class="panel fade">
+        <p class="kicker">SECTION 01 — THE ARCHIVE</p>
+        <h2>Every story begins as evidence.</h2>
+        <p>Maps, satellite passes, wire copy, transcripts, footage. The work is deciding what matters, and in what order a viewer should learn it.</p>
+        <p>This archive holds documentary work on the forces reshaping the global order — edited for clarity, paced for tension, built on research.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="cases" id="work">
+    <div class="pin left">
+      <div class="panel wide fade">
+        <p class="kicker">SECTION 02 — CASE FILES</p>
+        <h2>Selected work</h2>
+        <p class="hint">Select a case file to open the documentary.</p>
+        <ul class="caselist" id="caselist"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="environment">
+    <div class="pin right">
+      <div class="panel fade">
+        <p class="kicker">SECTION 03 — OPERATIONS FLOOR</p>
+        <h2>Research wall</h2>
+        <p>A live map wall, satellite imagery feeds, newspaper archives and event timelines. Every claim in a cut traces back to something on this floor.</p>
+        <ul class="specs">
+          <li><span>01</span> Digital world map wall</li>
+          <li><span>02</span> Satellite imagery displays</li>
+          <li><span>03</span> Newspaper &amp; wire archive</li>
+          <li><span>04</span> Research boards &amp; event timelines</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="about">
+    <div class="pin left">
+      <div class="panel fade">
+        <p class="kicker">SECTION 04 — THE EDITOR</p>
+        <h2>Will</h2>
+        <p>Documentary editor working in geopolitics — conflict, diplomacy, trade and the economics underneath them. Long-form YouTube documentaries built from primary research, then cut for a general audience.</p>
+        <ul class="skills">
+          <li>Documentary Editing</li>
+          <li>Geopolitical Storytelling</li>
+          <li>Motion Graphics</li>
+          <li>Research-Based Content</li>
+          <li>Map &amp; Data Animation</li>
+          <li>Sound Design</li>
+        </ul>
+        <div class="rig mono dim">WORKSTATION · MULTI-CAM TIMELINE · MOTION GRAPHICS SUITE · FIELD CAMERA</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" data-scene="contact" id="contact">
+    <div class="pin center">
+      <div class="panel wide fade">
+        <p class="kicker">SECTION 05 — DIRECTOR'S DESK</p>
+        <h2>Available for</h2>
+        <ul class="avail">
+          <li>Documentary Editing</li>
+          <li>YouTube Documentary Production</li>
+          <li>Geopolitical Content</li>
+          <li>Motion Graphics</li>
+          <li>Research-Based Videos</li>
+        </ul>
+        <a class="mailto" href="mailto:wmn48304@gmail.com">wmn48304@gmail.com</a>
+        <p class="mono dim small">WILL — GEOPOLITICAL DOCUMENTARY EDITOR · END OF ARCHIVE</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="m-title" hidden>
+  <div class="modal-bg"></div>
+  <article class="modal-body">
+    <button id="m-close" aria-label="Close case file">CLOSE ✕</button>
+    <p class="kicker" id="m-case">CASE FILE 001</p>
+    <h3 id="m-title"></h3>
+    <p class="mono dim" id="m-cat"></p>
+    <div class="player"><iframe id="m-frame" allow="autoplay; fullscreen" allowfullscreen title="Documentary player"></iframe></div>
+    <p class="lede" id="m-desc"></p>
+    <div class="cols">
+      <div><h4>Editing breakdown</h4><ul id="m-breakdown"></ul></div>
+      <div><h4>Visual elements</h4><ul id="m-visuals"></ul></div>
+      <div><h4>Editing techniques</h4><ul id="m-tech"></ul></div>
+    </div>
+    <h4 class="research-h">Research visuals</h4>
+    <div class="research" id="m-research"></div>
+  </article>
+</div>
+
+<noscript><style>#loader{display:none}body{overflow:auto}</style></noscript>
+<script type="module" src="./main.js?v=2"></script>
+</body>
+</html>
