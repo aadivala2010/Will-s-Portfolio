@@ -22,17 +22,21 @@ The cover image is always auto-generated from the Drive video, so there's no col
 
 ## How to edit it
 
-`projects.xlsx` is a real Excel file, so it can't be edited in GitHub's browser view directly —
-you edit it locally, then upload the new version:
+`projects.xlsx` is a real Excel file — GitHub's pencil/edit icon only works on text files and
+will refuse to open it ("Binary file content is not editable"). Use the upload flow instead:
 
 1. Go to the repo on GitHub and open `projects.xlsx`.
-2. Click **Download** (or use the "..." menu) to save it to your computer.
+2. Click **Download raw file** to save it to your computer.
 3. Edit it in Excel (or Google Sheets, then re-export/download as `.xlsx`) and save.
-4. Back on GitHub, open `projects.xlsx` again, click the pencil/upload icon, and upload your
-   edited file in its place, then **Commit changes**. That commit is what pushes the update.
+4. Go to the repo's main file list (not the file itself) and click **Add file → Upload files**
+   near the top right — or just drag the edited `projects.xlsx` onto that file list page.
+5. Drop your edited file in. GitHub recognizes it's the same filename/path and will replace
+   the existing one.
+6. Scroll down to **Commit changes** and click the green button. That commit is what pushes
+   the update.
 
 **Or, if you're comfortable with git:** clone the repo, edit `projects.xlsx` locally in Excel,
-then commit and push.
+then `git add projects.xlsx`, `git commit -m "Update projects"`, `git push`.
 
 ## What happens next
 
