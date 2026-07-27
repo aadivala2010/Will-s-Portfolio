@@ -161,21 +161,6 @@ export const FALLBACK = [
     ],
     "mapCaption": "BRICS: AN INTRODUCTION — REGIONS COVERED",
     "tlCaption": "SEQUENCE — BRICS: AN INTRODUCTION"
-  },
-  {
-    "n": "004",
-    "title": "Test",
-    "category": "edit",
-    "drive": "1ScEwayt8hWENIu_YbyTRdejiw1iHzrBj",
-    "still": "https://drive.google.com/thumbnail?id=1ScEwayt8hWENIu_YbyTRdejiw1iHzrBj&sz=w1000",
-    "desc": "",
-    "breakdown": [],
-    "visuals": [],
-    "tech": [],
-    "marks": [],
-    "arcs": [],
-    "mapCaption": "TEST",
-    "tlCaption": "SEQUENCE — TEST"
   }
 ];
 /* AUTO-GENERATED:FALLBACK END */
