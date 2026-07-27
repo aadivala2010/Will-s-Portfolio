@@ -1,0 +1,12 @@
+{
+  "name": "visual-stories-portfolio",
+  "private": true,
+  "type": "module",
+  "description": "Build tooling only — the site itself ships with no build step and no dependencies.",
+  "scripts": {
+    "build:data": "node tools/build-data.mjs"
+  },
+  "devDependencies": {
+    "xlsx": "^0.18.5"
+  }
+}

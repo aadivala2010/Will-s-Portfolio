@@ -12,7 +12,8 @@ python -m http.server 8000    # then open http://localhost:8000
 
 No build step, no dependencies to install — Three.js loads from a CDN via the import map in
 `index.html`, and every texture (maps, timelines, newspapers, case-file covers) is drawn with
-canvas 2D at runtime, so there are no image assets to ship.
+canvas 2D at runtime, so there are no image assets to ship. (`package.json` exists only for the
+`projects.xlsx` → `data.js` tooling below — it plays no part in serving the site.)
 
 ## Deploy
 
@@ -27,22 +28,41 @@ Static hosting (Netlify / Vercel / GitHub Pages / any web server) — upload the
 | `main.js` | Renderer, scroll-driven camera, raycasting, modal, bloom |
 | `scene.js` | Archive environment + camera keyframes (`KEYS`) |
 | `textures.js` | Procedural canvas textures (world map, NLE timeline, documents) |
-| `data.js` | The project list (`FALLBACK`) that the site renders |
+| `data.js` | The project list (`FALLBACK`) that the site renders — auto-generated, see below |
+| `projects.xlsx` | The source of truth for projects — client-editable, one row per project |
+| `tools/build-data.mjs` | Converts `projects.xlsx` → the `FALLBACK` block in `data.js` |
+| `.github/workflows/update-data.yml` | Runs `build-data.mjs` and commits `data.js` on every push that touches `projects.xlsx` |
 | `tools/make-og.html` | Generates `og.png`, the link-preview image (see below) |
 
 ## Editing content
 
-Projects live in `FALLBACK` in `data.js` — a plain array, one object per case file. To add,
-remove, or edit a project, edit that array directly and redeploy. Each entry:
+Projects come from `projects.xlsx`, not `data.js` directly — see `CLIENT-GUIDE.md` for the
+client-facing version of this. One row per project:
 
-- `drive` — the Drive file ID; the player uses `/preview`, which requires the file shared as
-  *Anyone with the link*.
-- `still` — cover image URL. Usually Drive's thumbnail endpoint
-  (`https://drive.google.com/thumbnail?id=<fileId>&sz=w1000`), but any image URL works.
-- `marks` — country codes for the map overlay, limited to the keys of `REGIONS` in
-  `textures.js`.
-- `arcs` — pairs of `marks` codes to draw connecting lines between on the map.
-- `breakdown` / `visuals` / `tech` — bullet lists shown in the case-file modal.
+| Column | Notes |
+| --- | --- |
+| `Title` | required |
+| `Category` | shown under the title; defaults to "Documentary" if blank |
+| `Drive Link` | required. A full Drive share link or a bare file ID both work. The player uses `/preview`, which requires the file shared as *Anyone with the link* |
+| `Description` | one paragraph |
+| `Countries` | comma-separated ISO codes for the map overlay, limited to the keys of `REGIONS` in `textures.js`. Their order also decides the connecting-line route drawn on the map |
+| `Editing Breakdown` / `Visual Elements` / `Editing Techniques` | bullet lists — put one bullet per line (Alt+Enter in Excel) or separate with `;` |
+| `Cover Image` | optional. Blank uses the Drive thumbnail; any image URL also works |
+
+A row needs at minimum a `Title` and a `Drive Link` — anything else missing just degrades
+(e.g. no countries means no map overlay for that project). Rows missing both are skipped.
+
+Pushing a changed `projects.xlsx` to `main` triggers the GitHub Action, which regenerates
+`data.js` and commits it back — Vercel then redeploys automatically. To do the same locally:
+
+```bash
+npm install
+npm run build:data
+```
+
+`data.js` between the `AUTO-GENERATED:FALLBACK` markers is generated output — hand edits there
+get overwritten the next time the sheet changes. `driveView` (below the markers) is regular
+code and safe to edit directly.
 
 Other content:
 
