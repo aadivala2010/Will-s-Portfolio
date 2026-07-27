@@ -6,18 +6,11 @@ import xlsx from 'xlsx';
 
 const HEADERS = [
   'Title', 'Category', 'Drive Link', 'Description', 'Countries',
-  'Editing Breakdown', 'Visual Elements', 'Editing Techniques', 'Cover Image'
+  'Editing Breakdown', 'Visual Elements', 'Editing Techniques'
 ];
 
 const bullets = s => String(s || '').split(/\r?\n|;/).map(v => v.trim()).filter(Boolean);
 const driveId = s => (String(s).match(/[-\w]{25,}/) || [''])[0];
-
-function stillUrl(cell, videoId) {
-  const raw = String(cell || '').trim();
-  if (raw && !/drive\.google\.com|^[-\w]{25,}$/.test(raw)) return raw;
-  const id = driveId(raw) || videoId;
-  return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1000` : '';
-}
 
 function rowToCase(row, n) {
   const get = h => String(row[h] ?? '').trim();
@@ -29,7 +22,7 @@ function rowToCase(row, n) {
     title,
     category: get('Category') || 'Documentary',
     drive,
-    still: stillUrl(get('Cover Image'), drive),
+    still: drive ? `https://drive.google.com/thumbnail?id=${drive}&sz=w1000` : '',
     desc: get('Description'),
     breakdown: bullets(get('Editing Breakdown')),
     visuals: bullets(get('Visual Elements')),

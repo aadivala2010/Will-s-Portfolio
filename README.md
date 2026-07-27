@@ -47,7 +47,8 @@ client-facing version of this. One row per project:
 | `Description` | one paragraph |
 | `Countries` | comma-separated ISO codes for the map overlay, limited to the keys of `REGIONS` in `textures.js`. Their order also decides the connecting-line route drawn on the map |
 | `Editing Breakdown` / `Visual Elements` / `Editing Techniques` | bullet lists — put one bullet per line (Alt+Enter in Excel) or separate with `;` |
-| `Cover Image` | optional. Blank uses the Drive thumbnail; any image URL also works |
+
+The cover image is always the Drive video's thumbnail (`https://drive.google.com/thumbnail?id=<fileId>&sz=w1000`) — there's no column for it.
 
 A row needs at minimum a `Title` and a `Drive Link` — anything else missing just degrades
 (e.g. no countries means no map overlay for that project). Rows missing both are skipped.

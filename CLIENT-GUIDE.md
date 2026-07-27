@@ -16,19 +16,20 @@ about a minute — no developer needed.
 | `Editing Breakdown` | One bullet point per line (press Alt+Enter for a new line inside the cell) |
 | `Visual Elements` | Same — one bullet per line |
 | `Editing Techniques` | Same — one bullet per line |
-| `Cover Image` | Optional. Leave blank to auto-use a thumbnail from the Drive video |
 
 Only `Title` and `Drive Link` are required — leave anything else blank if it doesn't apply.
+The cover image is always auto-generated from the Drive video, so there's no column for it.
 
 ## How to edit it
 
-**Easiest — directly on GitHub, no software needed:**
+`projects.xlsx` is a real Excel file, so it can't be edited in GitHub's browser view directly —
+you edit it locally, then upload the new version:
 
 1. Go to the repo on GitHub and open `projects.xlsx`.
-2. Click **Download** (or open it with the "..." menu) to save it to your computer.
-3. Edit it in Excel (or Google Sheets, then re-export as `.xlsx`) and save.
+2. Click **Download** (or use the "..." menu) to save it to your computer.
+3. Edit it in Excel (or Google Sheets, then re-export/download as `.xlsx`) and save.
 4. Back on GitHub, open `projects.xlsx` again, click the pencil/upload icon, and upload your
-   updated file in its place. Commit the change.
+   edited file in its place, then **Commit changes**. That commit is what pushes the update.
 
 **Or, if you're comfortable with git:** clone the repo, edit `projects.xlsx` locally in Excel,
 then commit and push.
