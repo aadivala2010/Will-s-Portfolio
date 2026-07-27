@@ -1,8 +1,4 @@
-import { loadCases, driveView } from './data.js';
-
-// Top-level await: nothing can render until we know how many projects there are. loadCases
-// always resolves (it falls back to the built-in list), so this cannot strand the loader.
-const CASES = await loadCases();
+import { FALLBACK as CASES, driveView } from './data.js';
 
 const $ = s => document.querySelector(s);
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
